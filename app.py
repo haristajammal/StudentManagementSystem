@@ -1,8 +1,14 @@
 
 from flask import Flask, jsonify, request
 import asyncio
+
 from performance import run_sequential, run_threading, run_asyncio
+from student_manager import StudentManager
+
 app = Flask(__name__)
+
+# Create student manager object
+student_manager = StudentManager()
 
 # Sample student records
 students = [
@@ -23,111 +29,70 @@ def home():
     """
 
 
+
 # GET: View all students
 @app.route("/students", methods=["GET"])
 def get_students():
-    return jsonify(students)
+    return jsonify(student_manager.get_students())
 
 
 # POST: Add a new student
 @app.route("/students", methods=["POST"])
 def add_student():
-
     data = request.get_json(silent=True)
 
     if not isinstance(data, dict):
         return jsonify({"error": "JSON data is required"}), 400
 
-    name = data.get("name")
-    mark = data.get("mark")
+    try:
+        student = student_manager.add_student(
+            data.get("name"),
+            data.get("mark")
+        )
+        return jsonify({
+            "message": "Student added successfully",
+            "student": student
+        }), 201
 
-    if not isinstance(name, str) or not name.strip():
-        return jsonify({"error": "Valid student name is required"}), 400
-
-    if (isinstance(mark, bool) or
-            not isinstance(mark, (int, float)) or
-            not 0 <= mark <= 100):
-        return jsonify({"error": "Mark must be between 0 and 100"}), 400
-
-    new_id = max([s["id"] for s in students], default=0) + 1
-
-    new_student = {
-        "id": new_id,
-        "name": name.strip(),
-        "mark": mark
-    }
-
-    students.append(new_student)
-
-    return jsonify({
-        "message": "Student added successfully",
-        "student": new_student
-    }), 201
+    except ValueError as error:
+        return jsonify({"error": str(error)}), 400
 
 
 # PUT: Update an existing student
 @app.route("/students/<int:student_id>", methods=["PUT"])
 def update_student(student_id):
-
     data = request.get_json(silent=True)
 
     if not isinstance(data, dict):
         return jsonify({"error": "JSON data is required"}), 400
 
-    # Find student
-    student = next(
-        (s for s in students if s["id"] == student_id),
-        None
-    )
+    try:
+        student = student_manager.update_student(student_id, data)
 
-    # Check if student exists
-    if student is None:
-        return jsonify({"error": "Student not found"}), 404
+        return jsonify({
+            "message": "Student updated successfully",
+            "student": student
+        }), 200
 
-    # Update name if provided
-    if "name" in data:
-        name = data["name"]
+    except LookupError as error:
+        return jsonify({"error": str(error)}), 404
 
-        if not isinstance(name, str) or not name.strip():
-            return jsonify({"error": "Invalid student name"}), 400
-
-        student["name"] = name.strip()
-
-    # Update marks if provided
-    if "mark" in data:
-        mark = data["mark"]
-
-        if (isinstance(mark, bool) or
-                not isinstance(mark, (int, float)) or
-                not 0 <= mark <= 100):
-            return jsonify({"error": "Mark must be between 0 and 100"}), 400
-
-        student["mark"] = mark
-
-    if not data:
-        return jsonify({"error": "No update data provided"}), 400
-
-    return jsonify({
-        "message": "Student updated successfully",
-        "student": student
-    }), 200
+    except ValueError as error:
+        return jsonify({"error": str(error)}), 400
 
 
+# DELETE: Delete a student
 @app.route("/students/<int:student_id>", methods=["DELETE"])
 def delete_student(student_id):
-    student = next(
-        (s for s in students if s["id"] == student_id),
-        None
-    )
+    try:
+        student_manager.delete_student(student_id)
 
-    if student is None:
-        return jsonify({"error": "Student not found"}), 404
+        return jsonify({
+            "message": "Student deleted successfully"
+        }), 200
 
-    students.remove(student)
-
-    return jsonify({
-        "message": "Student deleted successfully"
-    }), 200
+    except LookupError as error:
+        return jsonify({"error": str(error)}), 404
 
 
 @app.route("/process", methods=["GET"])
