@@ -1,0 +1,4 @@
+GRADE_A = 80
+GRADE_B = 70
+GRADE_C = 60
+GRADE_D = 50
