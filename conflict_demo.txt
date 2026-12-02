@@ -1,1 +1,5 @@
+<<<<<<< HEAD
 Student Management System - Main Branch
+=======
+Student Management System - Feature Branch
+>>>>>>> feature/conflict-test
