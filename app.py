@@ -1,6 +1,7 @@
 
 from flask import Flask, jsonify, request
-
+import asyncio
+from performance import run_sequential, run_threading, run_asyncio
 app = Flask(__name__)
 
 # Sample student records
@@ -128,6 +129,30 @@ def delete_student(student_id):
         "message": "Student deleted successfully"
     }), 200
 
+
+@app.route("/process", methods=["GET"])
+def process_tasks():
+    mode = request.args.get("mode")
+
+    if mode == "sequential":
+        elapsed_time = run_sequential()
+
+    elif mode == "threading":
+        elapsed_time = run_threading()
+
+    elif mode == "asyncio":
+        elapsed_time = asyncio.run(run_asyncio())
+
+    else:
+        return jsonify({
+            "error": "Invalid mode. Use sequential, threading, or asyncio."
+        }), 400
+
+    return jsonify({
+        "mode": mode,
+        "execution_time": round(elapsed_time, 2),
+        "message": "All four tasks completed successfully."
+    }), 200
 
 
 # Run application
